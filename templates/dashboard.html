@@ -1,0 +1,183 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EMS - Dashboard</title>
+
+    <!-- Main CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Employee Form CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/employee_form.css') }}">
+
+</head>
+
+<body>
+
+    <div class="dashboard-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <h2>EMS</h2>
+            <p>Employee Management System</p>
+
+            <nav>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+
+                <a href="{{ url_for('add_employee') }}">
+                    Add Employee
+                </a>
+
+                <a href="{{ url_for('logout') }}">
+                    Logout
+                </a>
+            </nav>
+
+        </aside>
+
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <!-- Dashboard Heading -->
+            <div class="dashboard-action-heading">
+
+                <div>
+                    <h1>Dashboard</h1>
+                    <p>Welcome, {{ username }}!</p>
+                </div>
+
+                <a href="{{ url_for('add_employee') }}"
+                   class="add-employee-button">
+
+                    + Add Employee
+
+                </a>
+
+            </div>
+
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% for category, message in messages %}
+
+                    <div class="dashboard-message">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+
+            <!-- Statistics -->
+            <div class="stats-container">
+
+                <div class="stat-card">
+
+                    <h3>Total Employees</h3>
+
+                    <p>{{ total_employees }}</p>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <h3>Total Departments</h3>
+
+                    <p>{{ total_departments }}</p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Employee Records -->
+            <div class="employee-table-container">
+
+                <h2>Employee Records</h2>
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Department</th>
+                            <th>Designation</th>
+                            <th>Salary</th>
+                            <th>Joining Date</th>
+                            <th>Action</th>
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for employee in employees %}
+
+                        <tr>
+
+                            <td>{{ employee['id'] }}</td>
+
+                            <td>{{ employee['name'] }}</td>
+
+                            <td>{{ employee['email'] }}</td>
+
+                            <td>{{ employee['department'] }}</td>
+
+                            <td>{{ employee['designation'] }}</td>
+
+                            <td>{{ employee['salary'] }}</td>
+
+                            <td>{{ employee['joining_date'] }}</td>
+
+                            <td>
+
+                                <a href="{{ url_for('edit_employee', employee_id=employee['id']) }}"
+                                   class="edit-button">
+
+                                    Edit
+
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+
+                            <td colspan="8">
+                                No employees added yet.
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

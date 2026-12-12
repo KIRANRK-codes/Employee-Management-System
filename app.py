@@ -1,0 +1,190 @@
+
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+import sqlite3
+from werkzeug.security import check_password_hash
+from database import get_db_connection, initialize_database
+
+app = Flask(__name__)
+app.secret_key = "employee_management_secret_key"
+
+initialize_database()
+
+
+@app.route("/", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        conn = get_db_connection()
+        user = conn.execute(
+            "SELECT * FROM users WHERE username = ?",
+            (username,)
+        ).fetchone()
+        conn.close()
+
+        if user and check_password_hash(user["password"], password):
+            session["username"] = username
+            return redirect(url_for("dashboard"))
+
+        flash("Invalid username or password.", "error")
+
+    return render_template("login.html")
+
+
+@app.route("/dashboard")
+def dashboard():
+    if "username" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    employees = conn.execute(
+        "SELECT * FROM employees ORDER BY id DESC"
+    ).fetchall()
+
+    total_employees = conn.execute(
+        "SELECT COUNT(*) FROM employees"
+    ).fetchone()[0]
+
+    total_departments = conn.execute(
+        "SELECT COUNT(DISTINCT department) FROM employees "
+        "WHERE department IS NOT NULL AND department != ''"
+    ).fetchone()[0]
+
+    conn.close()
+
+    return render_template(
+        "dashboard.html",
+        employees=employees,
+        total_employees=total_employees,
+        total_departments=total_departments,
+        username=session["username"]
+    )
+
+
+@app.route("/add-employee", methods=["GET", "POST"])
+def add_employee():
+    if "username" not in session:
+        return redirect(url_for("login"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        phone = request.form.get("phone", "").strip()
+        department = request.form.get("department", "").strip()
+        designation = request.form.get("designation", "").strip()
+        salary_text = request.form.get("salary", "").strip()
+        joining_date = request.form.get("joining_date", "").strip()
+
+        if not all([name, email, department, designation, salary_text, joining_date]):
+            flash("Please fill in all required fields.", "error")
+            return render_template("add_employee.html")
+
+        try:
+            salary = float(salary_text)
+            if salary < 0:
+                raise ValueError
+        except ValueError:
+            flash("Please enter a valid, non-negative salary.", "error")
+            return render_template("add_employee.html")
+
+        conn = get_db_connection()
+
+        try:
+            conn.execute(
+                """
+                INSERT INTO employees
+                (name, email, phone, department, designation, salary, joining_date)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (name, email, phone, department, designation, salary, joining_date)
+            )
+            conn.commit()
+            flash("Employee added successfully!", "success")
+            return redirect(url_for("dashboard"))
+
+        except sqlite3.IntegrityError:
+            flash("That email address is already registered.", "error")
+
+        finally:
+            conn.close()
+
+    return render_template("add_employee.html")
+
+
+@app.route("/edit-employee/<int:employee_id>", methods=["GET", "POST"])
+def edit_employee(employee_id):
+    if "username" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    employee = conn.execute(
+        "SELECT * FROM employees WHERE id = ?",
+        (employee_id,)
+    ).fetchone()
+
+    if employee is None:
+        conn.close()
+        flash("Employee not found.", "error")
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        phone = request.form.get("phone", "").strip()
+        department = request.form.get("department", "").strip()
+        designation = request.form.get("designation", "").strip()
+        salary_text = request.form.get("salary", "").strip()
+        joining_date = request.form.get("joining_date", "").strip()
+
+        if not all([name, email, department, designation, salary_text, joining_date]):
+            flash("Please fill in all required fields.", "error")
+            conn.close()
+            return render_template("edit_employee.html", employee=employee)
+
+        try:
+            salary = float(salary_text)
+            if salary < 0:
+                raise ValueError
+        except ValueError:
+            flash("Please enter a valid, non-negative salary.", "error")
+            conn.close()
+            return render_template("edit_employee.html", employee=employee)
+
+        try:
+            conn.execute(
+                """
+                UPDATE employees
+                SET name = ?, email = ?, phone = ?, department = ?,
+                    designation = ?, salary = ?, joining_date = ?
+                WHERE id = ?
+                """,
+                (
+                    name, email, phone, department,
+                    designation, salary, joining_date, employee_id
+                )
+            )
+            conn.commit()
+            flash("Employee details updated successfully!", "success")
+            conn.close()
+            return redirect(url_for("dashboard"))
+
+        except sqlite3.IntegrityError:
+            flash("That email address is already used by another employee.", "error")
+            conn.close()
+            return redirect(url_for("edit_employee", employee_id=employee_id))
+
+    conn.close()
+    return render_template("edit_employee.html", employee=employee)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

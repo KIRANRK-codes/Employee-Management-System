@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Add Employee</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/employee_form.css') }}">
+</head>
+
+<body>
+    <div class="dashboard-container">
+
+        <aside class="sidebar">
+            <h2>EMS</h2>
+            <p>Employee Management</p>
+
+            <nav>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('add_employee') }}">Add Employee</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <div class="dashboard-action-heading">
+                <div>
+                    <h1>Add Employee</h1>
+                    <p>Register a new employee in the system.</p>
+                </div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="dashboard-message">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
+            <section class="form-card">
+                <h2>Employee Information</h2>
+                <p>Enter the employee details below.</p>
+
+                <form method="POST" action="{{ url_for('add_employee') }}">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="name">Full Name *</label>
+                            <input type="text" id="name" name="name"
+                                   placeholder="Enter full name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address *</label>
+                            <input type="email" id="email" name="email"
+                                   placeholder="example@email.com" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" name="phone"
+                                   placeholder="Enter phone number">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="department">Department *</label>
+                            <select id="department" name="department" required>
+                                <option value="">Select department</option>
+                                <option value="IT">IT</option>
+                                <option value="HR">Human Resources</option>
+                                <option value="Finance">Finance</option>
+                                <option value="Marketing">Marketing</option>
+                                <option value="Sales">Sales</option>
+                                <option value="Operations">Operations</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="designation">Designation *</label>
+                            <input type="text" id="designation"
+                                   name="designation"
+                                   placeholder="Software Developer" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="salary">Salary *</label>
+                            <input type="number" id="salary" name="salary"
+                                   placeholder="Enter salary"
+                                   min="0" step="0.01" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="joining_date">Joining Date *</label>
+                            <input type="date" id="joining_date"
+                                   name="joining_date" required>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <a href="{{ url_for('dashboard') }}"
+                           class="cancel-button">Cancel</a>
+
+                        <button type="submit" class="save-button">
+                            Save Employee
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+
+        </main>
+    </div>
+</body>
+</html>
