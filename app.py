@@ -10,6 +10,7 @@ app.secret_key = "employee_management_secret_key"
 initialize_database()
 
 
+# LOGIN
 @app.route("/", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
@@ -17,10 +18,12 @@ def login():
         password = request.form.get("password", "")
 
         conn = get_db_connection()
+
         user = conn.execute(
             "SELECT * FROM users WHERE username = ?",
             (username,)
         ).fetchone()
+
         conn.close()
 
         if user and check_password_hash(user["password"], password):
@@ -32,24 +35,40 @@ def login():
     return render_template("login.html")
 
 
+# DASHBOARD WITH EMPLOYEE SEARCH
 @app.route("/dashboard")
 def dashboard():
     if "username" not in session:
         return redirect(url_for("login"))
 
+    search = request.args.get("search", "").strip()
+
     conn = get_db_connection()
 
-    employees = conn.execute(
-        "SELECT * FROM employees ORDER BY id DESC"
-    ).fetchall()
+    if search:
+        employees = conn.execute(
+            """
+            SELECT * FROM employees
+            WHERE name LIKE ? OR email LIKE ?
+            ORDER BY id DESC
+            """,
+            (f"%{search}%", f"%{search}%")
+        ).fetchall()
+    else:
+        employees = conn.execute(
+            "SELECT * FROM employees ORDER BY id DESC"
+        ).fetchall()
 
     total_employees = conn.execute(
         "SELECT COUNT(*) FROM employees"
     ).fetchone()[0]
 
     total_departments = conn.execute(
-        "SELECT COUNT(DISTINCT department) FROM employees "
-        "WHERE department IS NOT NULL AND department != ''"
+        """
+        SELECT COUNT(DISTINCT department)
+        FROM employees
+        WHERE department IS NOT NULL AND department != ''
+        """
     ).fetchone()[0]
 
     conn.close()
@@ -59,16 +78,19 @@ def dashboard():
         employees=employees,
         total_employees=total_employees,
         total_departments=total_departments,
-        username=session["username"]
+        username=session["username"],
+        search=search
     )
 
 
+# ADD EMPLOYEE
 @app.route("/add-employee", methods=["GET", "POST"])
 def add_employee():
     if "username" not in session:
         return redirect(url_for("login"))
 
     if request.method == "POST":
+
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip()
         phone = request.form.get("phone", "").strip()
@@ -77,14 +99,19 @@ def add_employee():
         salary_text = request.form.get("salary", "").strip()
         joining_date = request.form.get("joining_date", "").strip()
 
-        if not all([name, email, department, designation, salary_text, joining_date]):
+        if not all([
+            name, email, department,
+            designation, salary_text, joining_date
+        ]):
             flash("Please fill in all required fields.", "error")
             return render_template("add_employee.html")
 
         try:
             salary = float(salary_text)
+
             if salary < 0:
                 raise ValueError
+
         except ValueError:
             flash("Please enter a valid, non-negative salary.", "error")
             return render_template("add_employee.html")
@@ -98,9 +125,14 @@ def add_employee():
                 (name, email, phone, department, designation, salary, joining_date)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (name, email, phone, department, designation, salary, joining_date)
+                (
+                    name, email, phone, department,
+                    designation, salary, joining_date
+                )
             )
+
             conn.commit()
+
             flash("Employee added successfully!", "success")
             return redirect(url_for("dashboard"))
 
@@ -113,8 +145,10 @@ def add_employee():
     return render_template("add_employee.html")
 
 
+# EDIT EMPLOYEE
 @app.route("/edit-employee/<int:employee_id>", methods=["GET", "POST"])
 def edit_employee(employee_id):
+
     if "username" not in session:
         return redirect(url_for("login"))
 
@@ -131,6 +165,7 @@ def edit_employee(employee_id):
         return redirect(url_for("dashboard"))
 
     if request.method == "POST":
+
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip()
         phone = request.form.get("phone", "").strip()
@@ -139,19 +174,30 @@ def edit_employee(employee_id):
         salary_text = request.form.get("salary", "").strip()
         joining_date = request.form.get("joining_date", "").strip()
 
-        if not all([name, email, department, designation, salary_text, joining_date]):
+        if not all([
+            name, email, department,
+            designation, salary_text, joining_date
+        ]):
             flash("Please fill in all required fields.", "error")
             conn.close()
-            return render_template("edit_employee.html", employee=employee)
+            return render_template(
+                "edit_employee.html",
+                employee=employee
+            )
 
         try:
             salary = float(salary_text)
+
             if salary < 0:
                 raise ValueError
+
         except ValueError:
             flash("Please enter a valid, non-negative salary.", "error")
             conn.close()
-            return render_template("edit_employee.html", employee=employee)
+            return render_template(
+                "edit_employee.html",
+                employee=employee
+            )
 
         try:
             conn.execute(
@@ -163,23 +209,70 @@ def edit_employee(employee_id):
                 """,
                 (
                     name, email, phone, department,
-                    designation, salary, joining_date, employee_id
+                    designation, salary, joining_date,
+                    employee_id
                 )
             )
+
             conn.commit()
             flash("Employee details updated successfully!", "success")
+
             conn.close()
             return redirect(url_for("dashboard"))
 
         except sqlite3.IntegrityError:
-            flash("That email address is already used by another employee.", "error")
             conn.close()
-            return redirect(url_for("edit_employee", employee_id=employee_id))
+
+            flash(
+                "That email address is already used by another employee.",
+                "error"
+            )
+
+            return redirect(
+                url_for("edit_employee", employee_id=employee_id)
+            )
 
     conn.close()
-    return render_template("edit_employee.html", employee=employee)
+
+    return render_template(
+        "edit_employee.html",
+        employee=employee
+    )
 
 
+# DELETE EMPLOYEE
+@app.route("/delete-employee/<int:employee_id>", methods=["POST"])
+def delete_employee(employee_id):
+
+    if "username" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+
+    employee = conn.execute(
+        "SELECT id FROM employees WHERE id = ?",
+        (employee_id,)
+    ).fetchone()
+
+    if employee is None:
+        conn.close()
+        flash("Employee not found.", "error")
+        return redirect(url_for("dashboard"))
+
+    conn.execute(
+        "DELETE FROM employees WHERE id = ?",
+        (employee_id,)
+    )
+
+    conn.commit()
+    conn.close()
+
+    flash("Employee deleted successfully!", "success")
+
+    return redirect(url_for("dashboard"))
+
+
+# LOGOUT
 @app.route("/logout")
 def logout():
     session.clear()
