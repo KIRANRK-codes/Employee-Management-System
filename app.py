@@ -42,22 +42,43 @@ def dashboard():
         return redirect(url_for("login"))
 
     search = request.args.get("search", "").strip()
+    department = request.args.get("department", "").strip()
 
     conn = get_db_connection()
 
+    departments = conn.execute(
+        """
+        SELECT DISTINCT department
+        FROM employees
+        WHERE department IS NOT NULL AND department != ''
+        ORDER BY department ASC
+        """
+    ).fetchall()
+
+    where_clauses = []
+    query_parameters = []
+
     if search:
-        employees = conn.execute(
-            """
-            SELECT * FROM employees
-            WHERE name LIKE ? OR email LIKE ?
-            ORDER BY id DESC
-            """,
-            (f"%{search}%", f"%{search}%")
-        ).fetchall()
-    else:
-        employees = conn.execute(
-            "SELECT * FROM employees ORDER BY id DESC"
-        ).fetchall()
+        search_pattern = f"%{search}%"
+        where_clauses.append("(name LIKE ? OR email LIKE ?)")
+        query_parameters.extend([search_pattern, search_pattern])
+
+    if department:
+        where_clauses.append("department = ?")
+        query_parameters.append(department)
+
+    employees_query = "SELECT * FROM employees"
+
+    if where_clauses:
+        employees_query += " WHERE " + " AND ".join(where_clauses)
+
+    employees_query += " ORDER BY id DESC"
+
+    employees = conn.execute(
+        employees_query,
+        query_parameters
+    ).fetchall()
+    filtered_count = len(employees)
 
     total_employees = conn.execute(
         "SELECT COUNT(*) FROM employees"
@@ -79,7 +100,10 @@ def dashboard():
         total_employees=total_employees,
         total_departments=total_departments,
         username=session["username"],
-        search=search
+        search=search,
+        department=department,
+        departments=departments,
+        filtered_count=filtered_count
     )
 
 

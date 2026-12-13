@@ -83,6 +83,15 @@
             text-decoration: none;
         }
 
+        .department-select {
+            min-width: 180px;
+            padding: 12px 15px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            background-color: white;
+        }
+
         .search-result {
             margin-top: 10px;
             color: #555;
@@ -189,23 +198,44 @@
                             autocomplete="off"
                         >
 
+                        <select
+                            name="department"
+                            id="departmentFilter"
+                            class="department-select"
+                            onchange="this.form.submit()"
+                        >
+                            <option value="">All Departments</option>
+                            {% for department_row in departments %}
+                                <option value="{{ department_row['department'] }}"
+                                    {% if department == department_row['department'] %}selected{% endif %}>
+                                    {{ department_row['department'] }}
+                                </option>
+                            {% endfor %}
+                        </select>
+
                         <button type="submit" class="search-button">
                             Search
                         </button>
 
-                        {% if search %}
+                        {% if search or department %}
                             <a href="{{ url_for('dashboard') }}"
                                class="clear-button">
-                                Clear
+                                Clear Filters
                             </a>
                         {% endif %}
 
                     </form>
 
-                    {% if search %}
+                    {% if search or department %}
                         <p class="search-result">
-                            Showing results for: <strong>{{ search }}</strong>
-                            ({{ employees|length }} match(es))
+                            {% if search %}
+                                Search: <strong>{{ search }}</strong>
+                            {% endif %}
+                            {% if department %}
+                                {% if search %} | {% endif %}
+                                Department: <strong>{{ department }}</strong>
+                            {% endif %}
+                            ({{ filtered_count }} match{% if filtered_count != 1 %}es{% endif %})
                         </p>
                     {% endif %}
 
@@ -273,8 +303,12 @@
 
                         <tr>
                             <td colspan="8">
-                                {% if search %}
+                                {% if search and department %}
+                                    No employees found matching "{{ search }}" in {{ department }}.
+                                {% elif search %}
                                     No employees found matching "{{ search }}".
+                                {% elif department %}
+                                    No employees found in {{ department }}.
                                 {% else %}
                                     No employees added yet.
                                 {% endif %}
@@ -292,25 +326,5 @@
         </main>
 
     </div>
-
-
-    <!-- AUTOMATIC SEARCH WHILE TYPING -->
-    <script>
-        const searchInput = document.getElementById("employeeSearch");
-        const searchForm = document.getElementById("employeeSearchForm");
-
-        let searchTimer;
-
-        searchInput.addEventListener("input", function () {
-
-            clearTimeout(searchTimer);
-
-            searchTimer = setTimeout(function () {
-                searchForm.requestSubmit();
-            }, 500);
-
-        });
-    </script>
-
 </body>
 </html>
