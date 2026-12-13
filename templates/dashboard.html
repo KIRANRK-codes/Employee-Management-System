@@ -14,91 +14,6 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/employee_form.css') }}">
 
-    <style>
-        .action-buttons {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .delete-button {
-            padding: 8px 14px;
-            background-color: #dc3545;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .delete-button:hover {
-            background-color: #b02a37;
-        }
-
-        .edit-button {
-            display: inline-block;
-            padding: 8px 14px;
-            text-decoration: none;
-            border-radius: 5px;
-        }
-
-        .search-container {
-            margin: 20px 0;
-        }
-
-        .search-form {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .search-input {
-            flex: 1;
-            min-width: 200px;
-            padding: 12px 15px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 15px;
-        }
-
-        .search-button {
-            padding: 12px 20px;
-            background-color: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .search-button:hover {
-            background-color: #1d4ed8;
-        }
-
-        .clear-button {
-            padding: 12px 16px;
-            background-color: #e5e7eb;
-            color: #333;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-
-        .department-select {
-            min-width: 180px;
-            padding: 12px 15px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 14px;
-            background-color: white;
-        }
-
-        .search-result {
-            margin-top: 10px;
-            color: #555;
-            font-size: 14px;
-        }
-    </style>
-
 </head>
 
 <body>
@@ -112,7 +27,7 @@
             <p>Employee Management System</p>
 
             <nav>
-                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('dashboard') }}" aria-current="page">Dashboard</a>
 
                 <a href="{{ url_for('add_employee') }}">
                     Add Employee
@@ -123,6 +38,14 @@
                 </a>
             </nav>
 
+            <div class="sidebar-account">
+                <div class="sidebar-avatar">{{ username[:1]|upper }}</div>
+                <div>
+                    <strong>{{ username }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
         </aside>
 
 
@@ -132,8 +55,9 @@
             <div class="dashboard-action-heading">
 
                 <div>
+                    <div class="page-eyebrow">Workspace</div>
                     <h1>Dashboard</h1>
-                    <p>Welcome, {{ username }}!</p>
+                    <p>Here's an overview of your people and teams.</p>
                 </div>
 
                 <a href="{{ url_for('add_employee') }}"
@@ -149,7 +73,7 @@
 
                 {% for category, message in messages %}
 
-                    <div class="dashboard-message">
+                    <div class="dashboard-message {{ category }}" role="status">
                         {{ message }}
                     </div>
 
@@ -167,6 +91,16 @@
                 </div>
 
                 <div class="stat-card">
+                    <h3>Active Employees</h3>
+                    <p>{{ active_employees }}</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Inactive Employees</h3>
+                    <p>{{ inactive_employees }}</p>
+                </div>
+
+                <div class="stat-card">
                     <h3>Total Departments</h3>
                     <p>{{ total_departments }}</p>
                 </div>
@@ -177,7 +111,15 @@
             <!-- EMPLOYEE RECORDS -->
             <div class="employee-table-container">
 
-                <h2>Employee Records</h2>
+                <div class="employee-table-heading">
+                    <div>
+                        <h2>Employee records</h2>
+                        <p>Search, review, and manage your employees.</p>
+                    </div>
+                    <span class="record-count">
+                        {{ filtered_count }} record{% if filtered_count != 1 %}s{% endif %}
+                    </span>
+                </div>
 
 
                 <!-- EMPLOYEE SEARCH -->
@@ -202,6 +144,7 @@
                             name="department"
                             id="departmentFilter"
                             class="department-select"
+                            aria-label="Filter by department"
                             onchange="this.form.submit()"
                         >
                             <option value="">All Departments</option>
@@ -213,11 +156,23 @@
                             {% endfor %}
                         </select>
 
+                        <select
+                            name="status"
+                            id="statusFilter"
+                            class="status-select"
+                            aria-label="Filter by employment status"
+                            onchange="this.form.submit()"
+                        >
+                            <option value="">All Statuses</option>
+                            <option value="Active" {% if status == 'Active' %}selected{% endif %}>Active</option>
+                            <option value="Inactive" {% if status == 'Inactive' %}selected{% endif %}>Inactive</option>
+                        </select>
+
                         <button type="submit" class="search-button">
                             Search
                         </button>
 
-                        {% if search or department %}
+                        {% if search or department or status %}
                             <a href="{{ url_for('dashboard') }}"
                                class="clear-button">
                                 Clear Filters
@@ -226,7 +181,7 @@
 
                     </form>
 
-                    {% if search or department %}
+                    {% if search or department or status %}
                         <p class="search-result">
                             {% if search %}
                                 Search: <strong>{{ search }}</strong>
@@ -234,6 +189,10 @@
                             {% if department %}
                                 {% if search %} | {% endif %}
                                 Department: <strong>{{ department }}</strong>
+                            {% endif %}
+                            {% if status %}
+                                {% if search or department %} | {% endif %}
+                                Status: <strong>{{ status }}</strong>
                             {% endif %}
                             ({{ filtered_count }} match{% if filtered_count != 1 %}es{% endif %})
                         </p>
@@ -252,6 +211,7 @@
                             <th>Email</th>
                             <th>Department</th>
                             <th>Designation</th>
+                            <th>Status</th>
                             <th>Salary</th>
                             <th>Joining Date</th>
                             <th>Action</th>
@@ -270,6 +230,11 @@
                             <td>{{ employee['email'] }}</td>
                             <td>{{ employee['department'] }}</td>
                             <td>{{ employee['designation'] }}</td>
+                            <td>
+                                <span class="status-badge status-{{ employee['status']|lower }}">
+                                    {{ employee['status'] }}
+                                </span>
+                            </td>
                             <td>{{ employee['salary'] }}</td>
                             <td>{{ employee['joining_date'] }}</td>
 
@@ -277,10 +242,22 @@
 
                                 <div class="action-buttons">
 
+                                    <a href="{{ url_for('employee_details', employee_id=employee['id']) }}"
+                                       class="edit-button">
+                                        View Details
+                                    </a>
+
                                     <a href="{{ url_for('edit_employee', employee_id=employee['id']) }}"
                                        class="edit-button">
                                         Edit
                                     </a>
+
+                                    <form method="POST"
+                                          action="{{ url_for('toggle_employee_status', employee_id=employee['id']) }}">
+                                        <button type="submit" class="status-button">
+                                            Mark {{ 'Inactive' if employee['status'] == 'Active' else 'Active' }}
+                                        </button>
+                                    </form>
 
                                     <form method="POST"
                                           action="{{ url_for('delete_employee', employee_id=employee['id']) }}"
@@ -302,13 +279,17 @@
                         {% else %}
 
                         <tr>
-                            <td colspan="8">
-                                {% if search and department %}
+                            <td colspan="9">
+                                {% if search and department and status %}
+                                    No employees found matching "{{ search }}" in {{ department }} with {{ status }} status.
+                                {% elif search and department %}
                                     No employees found matching "{{ search }}" in {{ department }}.
                                 {% elif search %}
                                     No employees found matching "{{ search }}".
                                 {% elif department %}
                                     No employees found in {{ department }}.
+                                {% elif status %}
+                                    No {{ status|lower }} employees found.
                                 {% else %}
                                     No employees added yet.
                                 {% endif %}

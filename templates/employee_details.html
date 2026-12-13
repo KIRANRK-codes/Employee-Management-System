@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMS - Employee Details</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/employee_form.css') }}">
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <h2>EMS</h2>
+            <p>Employee Management System</p>
+
+            <nav>
+                <a href="{{ url_for('dashboard') }}" aria-current="page">Dashboard</a>
+                <a href="{{ url_for('add_employee') }}">Add Employee</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </nav>
+
+            <div class="sidebar-account">
+                <div class="sidebar-avatar">{{ username[:1]|upper }}</div>
+                <div>
+                    <strong>{{ username }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="form-heading">
+                <div class="page-eyebrow">People / Employee profile</div>
+                <h1>Employee Details</h1>
+                <p>Profile information for {{ employee['name'] }}.</p>
+            </div>
+
+            <section class="form-card">
+                <div class="employee-profile-heading">
+                    <div class="employee-profile-avatar">{{ employee['name'][:1]|upper }}</div>
+                    <div>
+                        <h2>{{ employee['name'] }}</h2>
+                        <p>{{ employee['designation'] or 'Employee' }}{% if employee['department'] %} · {{ employee['department'] }}{% endif %}</p>
+                    </div>
+                    <span class="status-badge status-{{ employee['status']|lower }}">{{ employee['status'] }}</span>
+                </div>
+
+                <dl class="employee-details-grid">
+                    <div class="employee-detail">
+                        <dt>Employee ID</dt>
+                        <dd>{{ employee['id'] }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Name</dt>
+                        <dd>{{ employee['name'] }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Email</dt>
+                        <dd>{{ employee['email'] }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Phone</dt>
+                        <dd>{{ employee['phone'] or 'Not provided' }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Department</dt>
+                        <dd>{{ employee['department'] or 'Not provided' }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Designation</dt>
+                        <dd>{{ employee['designation'] or 'Not provided' }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Salary</dt>
+                        <dd>{{ employee['salary'] if employee['salary'] is not none else 'Not provided' }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Joining Date</dt>
+                        <dd>{{ employee['joining_date'] or 'Not provided' }}</dd>
+                    </div>
+                    <div class="employee-detail">
+                        <dt>Employment Status</dt>
+                        <dd>{{ employee['status'] }}</dd>
+                    </div>
+                </dl>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('dashboard') }}"
+                       class="cancel-button">Back to Dashboard</a>
+                    <a href="{{ url_for('edit_employee', employee_id=employee['id']) }}"
+                       class="save-button">Edit Employee</a>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

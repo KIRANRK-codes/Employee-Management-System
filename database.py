@@ -33,9 +33,21 @@ def initialize_database():
             department TEXT,
             designation TEXT,
             salary REAL,
-            joining_date TEXT
+            joining_date TEXT,
+            status TEXT NOT NULL DEFAULT 'Active'
+                CHECK (status IN ('Active', 'Inactive'))
         )
     """)
+
+    employee_columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(employees)")
+    }
+    if "status" not in employee_columns:
+        conn.execute("""
+            ALTER TABLE employees
+            ADD COLUMN status TEXT NOT NULL DEFAULT 'Active'
+                CHECK (status IN ('Active', 'Inactive'))
+        """)
 
     # Create default admin account if it doesn't exist
     admin = conn.execute(

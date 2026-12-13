@@ -159,3 +159,164 @@
     margin-bottom: 20px;
     font-size: 14px;
 }
+
+.employee-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.employee-detail {
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.employee-detail dt {
+    margin-bottom: 8px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.employee-detail dd {
+    margin: 0;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+    .employee-details-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.form-card {
+    max-width: 1040px;
+    padding: clamp(22px, 3vw, 34px);
+}
+
+.form-card > h2 {
+    margin-bottom: 5px;
+    color: #172338;
+    font-size: 20px;
+    letter-spacing: -0.025em;
+}
+
+.form-card > p {
+    margin-bottom: 25px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.form-grid {
+    gap: 18px 22px;
+}
+
+.form-group label {
+    margin-bottom: 7px;
+    color: #344256;
+    font-size: 12px;
+}
+
+.form-group input,
+.form-group select {
+    min-height: 45px;
+    padding: 10px 12px;
+    border-color: #d8e0eb;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.form-actions {
+    padding-top: 20px;
+    border-top: 1px solid #edf1f6;
+}
+
+.cancel-button,
+.save-button {
+    min-height: 43px;
+    padding: 11px 17px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.cancel-button {
+    background: #f1f5f9;
+}
+
+.cancel-button:hover {
+    background: #e2e8f0;
+}
+
+.employee-details-grid {
+    gap: 14px;
+}
+
+.employee-detail {
+    border-color: #e8edf4;
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+
+.employee-detail dt {
+    color: #64748b;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.employee-detail dd {
+    color: #172338;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.employee-profile-heading {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 24px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.employee-profile-avatar {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    flex: 0 0 54px;
+    place-items: center;
+    border-radius: 16px;
+    background: #e7ecff;
+    color: #3457d5;
+    font-size: 22px;
+    font-weight: 750;
+}
+
+.employee-profile-heading h2 {
+    margin-bottom: 3px;
+    color: #172338;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+}
+
+.employee-profile-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.employee-profile-heading .status-badge {
+    margin-left: auto;
+}
+
+@media (max-width: 520px) {
+    .employee-profile-heading {
+        flex-wrap: wrap;
+    }
+
+    .employee-profile-heading .status-badge {
+        margin-left: 0;
+    }
+}
