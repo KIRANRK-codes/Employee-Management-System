@@ -35,7 +35,8 @@ def initialize_database():
             salary REAL,
             joining_date TEXT,
             status TEXT NOT NULL DEFAULT 'Active'
-                CHECK (status IN ('Active', 'Inactive'))
+                CHECK (status IN ('Active', 'Inactive')),
+            image_filename TEXT
         )
     """)
 
@@ -47,6 +48,11 @@ def initialize_database():
             ALTER TABLE employees
             ADD COLUMN status TEXT NOT NULL DEFAULT 'Active'
                 CHECK (status IN ('Active', 'Inactive'))
+        """)
+    if "image_filename" not in employee_columns:
+        conn.execute("""
+            ALTER TABLE employees
+            ADD COLUMN image_filename TEXT
         """)
 
     # Create default admin account if it doesn't exist

@@ -55,7 +55,7 @@
                 <h2>Employee Information</h2>
                 <p>Enter the employee details below.</p>
 
-                <form method="POST" action="{{ url_for('add_employee') }}">
+                <form method="POST" action="{{ url_for('add_employee') }}" enctype="multipart/form-data">
 
                     <div class="form-grid">
 
@@ -108,6 +108,12 @@
                             <label for="joining_date">Joining date <span aria-hidden="true">*</span></label>
                             <input type="date" id="joining_date"
                                    name="joining_date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="image">Employee image</label>
+                            <input type="file" id="image" name="image"
+                                   accept=".png,.jpg,.jpeg,.gif,.webp">
                         </div>
 
                     </div>

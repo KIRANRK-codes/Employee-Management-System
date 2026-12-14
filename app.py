@@ -1,13 +1,54 @@
 
+import os
+import uuid
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 import sqlite3
 from werkzeug.security import check_password_hash
+from werkzeug.utils import secure_filename
 from database import get_db_connection, initialize_database
 
 app = Flask(__name__)
 app.secret_key = "employee_management_secret_key"
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+
+UPLOAD_FOLDER = os.path.join(app.root_path, "static", "uploads", "employees")
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 initialize_database()
+
+
+def is_allowed_image(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
+
+
+def save_employee_image(file_storage):
+    if not file_storage or not file_storage.filename:
+        return None
+
+    safe_name = secure_filename(file_storage.filename)
+    if not safe_name or not is_allowed_image(safe_name):
+        raise ValueError("Please upload a valid image file (PNG, JPG, JPEG, GIF, or WEBP).")
+
+    ext = safe_name.rsplit(".", 1)[1].lower()
+    unique_filename = f"emp_{uuid.uuid4().hex}.{ext}"
+    file_storage.save(os.path.join(UPLOAD_FOLDER, unique_filename))
+    return unique_filename
+
+
+def delete_employee_image_file(filename):
+    if not filename:
+        return
+
+    file_path = os.path.join(UPLOAD_FOLDER, os.path.basename(filename))
+    if os.path.isfile(file_path):
+        os.remove(file_path)
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    flash("Image file is too large. Maximum allowed size is 5 MB.", "error")
+    return redirect(request.referrer or url_for("dashboard"))
 
 
 # LOGIN
@@ -148,6 +189,59 @@ def employee_details(employee_id):
     )
 
 
+@app.route("/employee-image/<int:employee_id>", methods=["POST"])
+def update_employee_image(employee_id):
+    if "username" not in session:
+        return redirect(url_for("login"))
+
+    conn = get_db_connection()
+    employee = conn.execute(
+        "SELECT id, image_filename FROM employees WHERE id = ?",
+        (employee_id,)
+    ).fetchone()
+
+    if employee is None:
+        conn.close()
+        flash("Employee not found.", "error")
+        return redirect(url_for("dashboard"))
+
+    action = request.form.get("action", "upload")
+    if action == "remove":
+        delete_employee_image_file(employee["image_filename"])
+        conn.execute(
+            "UPDATE employees SET image_filename = NULL WHERE id = ?",
+            (employee_id,)
+        )
+        conn.commit()
+        conn.close()
+        flash("Employee image removed.", "success")
+        return redirect(url_for("employee_details", employee_id=employee_id))
+
+    image_file = request.files.get("image")
+    if not image_file or not image_file.filename:
+        conn.close()
+        flash("Please choose an image file to upload.", "error")
+        return redirect(url_for("employee_details", employee_id=employee_id))
+
+    try:
+        new_filename = save_employee_image(image_file)
+    except ValueError as err:
+        conn.close()
+        flash(str(err), "error")
+        return redirect(url_for("employee_details", employee_id=employee_id))
+
+    delete_employee_image_file(employee["image_filename"])
+    conn.execute(
+        "UPDATE employees SET image_filename = ? WHERE id = ?",
+        (new_filename, employee_id)
+    )
+    conn.commit()
+    conn.close()
+
+    flash("Employee image updated successfully!", "success")
+    return redirect(url_for("employee_details", employee_id=employee_id))
+
+
 # ADD EMPLOYEE
 @app.route("/add-employee", methods=["GET", "POST"])
 def add_employee():
@@ -181,18 +275,24 @@ def add_employee():
             flash("Please enter a valid, non-negative salary.", "error")
             return render_template("add_employee.html")
 
+        try:
+            image_filename = save_employee_image(request.files.get("image"))
+        except ValueError as err:
+            flash(str(err), "error")
+            return render_template("add_employee.html")
+
         conn = get_db_connection()
 
         try:
             conn.execute(
                 """
                 INSERT INTO employees
-                (name, email, phone, department, designation, salary, joining_date)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                (name, email, phone, department, designation, salary, joining_date, image_filename)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     name, email, phone, department,
-                    designation, salary, joining_date
+                    designation, salary, joining_date, image_filename
                 )
             )
 
@@ -202,6 +302,7 @@ def add_employee():
             return redirect(url_for("dashboard"))
 
         except sqlite3.IntegrityError:
+            delete_employee_image_file(image_filename)
             flash("That email address is already registered.", "error")
 
         finally:
@@ -273,29 +374,51 @@ def edit_employee(employee_id):
                 employee=employee
             )
 
+        remove_image = request.form.get("remove_image") == "1"
+        new_image_filename = None
+        try:
+            new_image_filename = save_employee_image(request.files.get("image"))
+        except ValueError as err:
+            flash(str(err), "error")
+            conn.close()
+            return render_template(
+                "edit_employee.html",
+                employee=employee
+            )
+
+        image_filename = employee["image_filename"]
+        if new_image_filename:
+            image_filename = new_image_filename
+        elif remove_image:
+            image_filename = None
+
         try:
             conn.execute(
                 """
                 UPDATE employees
                 SET name = ?, email = ?, phone = ?, department = ?,
-                    designation = ?, salary = ?, joining_date = ?, status = ?
+                    designation = ?, salary = ?, joining_date = ?, status = ?,
+                    image_filename = ?
                 WHERE id = ?
                 """,
                 (
                     name, email, phone, department,
                     designation, salary, joining_date,
-                    status,
+                    status, image_filename,
                     employee_id
                 )
             )
 
             conn.commit()
+            if new_image_filename or remove_image:
+                delete_employee_image_file(employee["image_filename"])
             flash("Employee details updated successfully!", "success")
 
             conn.close()
             return redirect(url_for("dashboard"))
 
         except sqlite3.IntegrityError:
+            delete_employee_image_file(new_image_filename)
             conn.close()
 
             flash(
@@ -325,7 +448,7 @@ def delete_employee(employee_id):
     conn = get_db_connection()
 
     employee = conn.execute(
-        "SELECT id FROM employees WHERE id = ?",
+        "SELECT id, image_filename FROM employees WHERE id = ?",
         (employee_id,)
     ).fetchone()
 
@@ -341,6 +464,8 @@ def delete_employee(employee_id):
 
     conn.commit()
     conn.close()
+
+    delete_employee_image_file(employee["image_filename"])
 
     flash("Employee deleted successfully!", "success")
 

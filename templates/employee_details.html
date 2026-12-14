@@ -39,12 +39,49 @@
                 <p>Profile information for {{ employee['name'] }}.</p>
             </div>
 
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="dashboard-message {{ category }}" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+
             <section class="form-card">
                 <div class="employee-profile-heading">
-                    <div class="employee-profile-avatar">{{ employee['name'][:1]|upper }}</div>
-                    <div>
+                    <div class="employee-profile-avatar">
+                        {% if employee['image_filename'] %}
+                            <img src="{{ url_for('static', filename='uploads/employees/' ~ employee['image_filename']) }}"
+                                 alt="{{ employee['name'] }}">
+                        {% else %}
+                            {{ employee['name'][:1]|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="employee-profile-meta">
                         <h2>{{ employee['name'] }}</h2>
                         <p>{{ employee['designation'] or 'Employee' }}{% if employee['department'] %} · {{ employee['department'] }}{% endif %}</p>
+                        <div class="employee-image-actions">
+                            <form method="POST"
+                                  action="{{ url_for('update_employee_image', employee_id=employee['id']) }}"
+                                  enctype="multipart/form-data"
+                                  class="employee-image-form">
+                                <input type="file"
+                                       id="employeeImageInput"
+                                       name="image"
+                                       accept=".png,.jpg,.jpeg,.gif,.webp"
+                                       class="sr-only"
+                                       onchange="if (this.files.length) this.form.submit();">
+                                <label for="employeeImageInput" class="photo-upload-button">
+                                    {% if employee['image_filename'] %}Change Image{% else %}Add Image{% endif %}
+                                </label>
+                            </form>
+                            {% if employee['image_filename'] %}
+                                <form method="POST"
+                                      action="{{ url_for('update_employee_image', employee_id=employee['id']) }}"
+                                      class="employee-image-form">
+                                    <input type="hidden" name="action" value="remove">
+                                    <button type="submit" class="photo-remove-button">Remove</button>
+                                </form>
+                            {% endif %}
+                        </div>
                     </div>
                     <span class="status-badge status-{{ employee['status']|lower }}">{{ employee['status'] }}</span>
                 </div>
