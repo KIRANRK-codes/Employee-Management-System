@@ -54,12 +54,12 @@ body.login-page {
 
 .login-card .form-group,
 .login-container .form-group {
-    margin-bottom: 15px;
+    margin-bottom: 17px;
 }
 
 label {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     color: #334155;
     font-weight: bold;
 }
