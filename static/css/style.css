@@ -430,8 +430,8 @@ select:focus-visible {
     height: 36px;
     place-items: center;
     border-radius: 11px;
-    background: #4265e8;
-    color: #ffffff;
+    background:  #A5F3C5;
+    color: #F7E7E5;
     content: "E";
     font-size: 18px;
     letter-spacing: 0;
